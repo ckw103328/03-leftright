@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蔬菜精靈左右遊戲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: "標楷體", "DFKai-SB", KaiTi, serif;
+            background: linear-gradient(to bottom, #c8f4ff, #a8e6cf);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 10px;
+            overflow: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #ff6b9d;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 0 #fff;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 5px solid #ffb6d9;
+        }
+        
+        .game-area {
+            position: relative;
+            width: 100%;
+            height: 60vh;
+            min-height: 400px;
+            background-color: #c8f4ff;
+            border-radius: 30px;
+            border: 8px solid #ffb6d9;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><circle cx="20" cy="20" r="5" fill="%23a8e6cf" opacity="0.3"/><circle cx="60" cy="40" r="8" fill="%23ffd3b6" opacity="0.3"/><circle cx="80" cy="70" r="6" fill="%23ffaaa5" opacity="0.3"/><circle cx="40" cy="80" r="7" fill="%23ff8b94" opacity="0.3"/></svg>');
+            background-size: 200px 200px;
+        }
+        
+        .door {
+            position: absolute;
+            top: 30%;
+            width: 30%;
+            height: 50%;
+            background-color: #ff9e7d;
+            border: 8px solid #ff7b5c;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 20;
+        }
+        
+        .door::before {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 40px;
+            background-color: #ff7b5c;
+            border-radius: 10px;
+            right: 15px;
+        }
+        
+        .left-door {
+            left: 10%;
+            background-color: #ffaaa5;
+            border-color: #ff8b94;
+        }
+        
+        .right-door {
+            right: 10%;
+            background-color: #a8e6cf;
+            border-color: #88d4b5;
+        }
+        
+        .character {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            transition: left 1s, right 1s;
+            z-index: 10;
+            bottom: 20%;
+            filter: drop-shadow(2px 2px 5px rgba(0,0,0,0.3));
+        }
+        
+        .bubble {
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: #ff6b9d;
+            cursor: pointer;
+            border: 5px solid #ffb6d9;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+            z-index: 30;
+            text-shadow: 1px 1px 0 #fff;
+        }
+        
+        .bubble:hover, .bubble:active {
+            transform: scale(1.1);
+            background-color: rgba(255, 255, 255, 1);
+        }
+        
+        .score-area {
+            font-size: 2rem;
+            color: #ff6b9d;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 0 #fff;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 5px solid #ffb6d9;
+        }
+        
+        .start-btn, .restart-btn {
+            font-size: 2rem;
+            padding: 15px 40px;
+            background-color: #ffb6d9;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: "標楷體", "DFKai-SB", KaiTi, serif;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.2);
+        }
+        
+        .start-btn:hover, .restart-btn:hover {
+            transform: scale(1.05);
+            background-color: #ff9ecc;
+        }
+        
+        .message {
+            font-size: 2rem;
+            color: #ff6b9d;
+            margin: 20px 0;
+            text-shadow: 1px 1px 0 #fff;
+            min-height: 60px;
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 5px solid #ffb6d9;
+        }
+        
+        .feedback {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            z-index: 40;
+            animation: fadeInOut 1.5s ease-in-out;
+            display: none;
+        }
+        
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        /* 蔬菜精靈樣式 */
+        .carrot { 
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,20 C60,10 80,15 80,30 C80,50 60,70 50,80 C40,70 20,50 20,30 C20,15 40,10 50,20 Z" fill="%23FF7F27"/><path d="M50,20 L50,5" stroke="%2387C442" stroke-width="8"/><circle cx="55" cy="35" r="5" fill="white"/><circle cx="55" cy="35" r="2" fill="black"/><path d="M45,40 Q50,45 55,40" stroke="black" stroke-width="2" fill="none"/></svg>'); 
+        }
+        .tomato { 
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="%23FF3B30"/><path d="M50,10 L50,30" stroke="%2387C442" stroke-width="8"/><circle cx="40" cy="45" r="5" fill="white"/><circle cx="40" cy="45" r="2" fill="black"/><circle cx="60" cy="45" r="5" fill="white"/><circle cx="60" cy="45" r="2" fill="black"/><path d="M45,60 Q50,65 55,60" stroke="black" stroke-width="2" fill="none"/></svg>'); 
+        }
+        .broccoli { 
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,20 C60,10 80,15 80,30 C80,50 60,70 50,80 C40,70 20,50 20,30 C20,15 40,10 50,20 Z" fill="%2300A86B"/><path d="M50,20 L50,5" stroke="%2387C442" stroke-width="8"/><circle cx="45" cy="35" r="5" fill="white"/><circle cx="45" cy="35" r="2" fill="black"/><circle cx="55" cy="35" r="5" fill="white"/><circle cx="55" cy="35" r="2" fill="black"/><path d="M40,55 Q50,60 60,55" stroke="black" stroke-width="2" fill="none"/></svg>'); 
+        }
+        .eggplant { 
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><ellipse cx="50" cy="50" rx="30" ry="40" fill="%23663999"/><path d="M50,10 L50,30" stroke="%2387C442" stroke-width="8"/><circle cx="45" cy="45" r="5" fill="white"/><circle cx="45" cy="45" r="2" fill="black"/><circle cx="55" cy="45" r="5" fill="white"/><circle cx="55" cy="45" r="2" fill="black"/><path d="M45,65 Q50,70 55,65" stroke="black" stroke-width="2" fill="none"/></svg>'); 
+        }
+        .corn { 
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,20 C60,10 80,15 80,30 C80,50 60,70 50,80 C40,70 20,50 20,30 C20,15 40,10 50,20 Z" fill="%23FFD700"/><path d="M50,20 L50,5" stroke="%2387C442" stroke-width="8"/><circle cx="45" cy="40" r="4" fill="white"/><circle cx="55" cy="40" r="4" fill="white"/><circle cx="50" cy="50" r="4" fill="white"/><circle cx="45" cy="60" r="4" fill="white"/><circle cx="55" cy="60" r="4" fill="white"/></svg>'); 
+        }
+        
+        .ground {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 20%;
+            background: linear-gradient(to top, #8BC34A, #AED581);
+            z-index: 5;
+        }
+        
+        .restart-btn {
+            display: none;
+        }
+        
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            .door { width: 35%; }
+            .character { width: 100px; height: 100px; }
+            .bubble { width: 120px; height: 120px; font-size: 2rem; }
+            .score-area, .message { font-size: 1.5rem; }
+            .start-btn, .restart-btn { font-size: 1.5rem; padding: 12px 30px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>蔬菜精靈左右遊戲</h1>
+        
+        <div class="score-area">
+            分數: <span id="score">0</span> / <span id="total">0</span> | 關卡: <span id="level">1</span>/5
+        </div>
+        
+        <div class="game-area">
+            <div class="ground"></div>
+            <div class="door left-door"></div>
+            <div class="door right-door"></div>
+            <div class="character" id="character"></div>
+            <div class="bubble" id="left-btn">左</div>
+            <div class="bubble" id="right-btn">右</div>
+            <div class="feedback" id="feedback"></div>
+        </div>
+        
+        <div class="message" id="message">點擊開始按鈕開始遊戲！</div>
+        
+        <button class="start-btn" id="start-btn">開始遊戲</button>
+        <button class="restart-btn" id="restart-btn">再玩一次</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 遊戲元素
+            const character = document.getElementById('character');
+            const leftBtn = document.getElementById('left-btn');
+            const rightBtn = document.getElementById('right-btn');
+            const startBtn = document.getElementById('start-btn');
+            const restartBtn = document.getElementById('restart-btn');
+            const message = document.getElementById('message');
+            const scoreDisplay = document.getElementById('score');
+            const totalDisplay = document.getElementById('total');
+            const levelDisplay = document.getElementById('level');
+            const feedback = document.getElementById('feedback');
+            
+            // 遊戲變數
+            let score = 0;
+            let totalQuestions = 0;
+            let currentLevel = 1;
+            let currentCharacter = '';
+            let correctDoor = '';
+            let gameActive = false;
+            let bubbleInterval;
+            
+            // 泡泡移動方向
+            let leftBubbleDirection = { x: 2, y: 1.5 };
+            let rightBubbleDirection = { x: -2, y: -1.5 };
+            
+            // 蔬菜精靈列表
+            const characters = [
+                { name: '胡蘿蔔精靈', class: 'carrot' },
+                { name: '番茄精靈', class: 'tomato' },
+                { name: '花椰菜精靈', class: 'broccoli' },
+                { name: '茄子精靈', class: 'eggplant' },
+                { name: '玉米精靈', class: 'corn' }
+            ];
+            
+            // 開始遊戲
+            startBtn.addEventListener('click', startGame);
+            restartBtn.addEventListener('click', startGame);
+            
+            // 左右按鈕事件
+            leftBtn.addEventListener('click', function() { checkAnswer('left'); });
+            rightBtn.addEventListener('click', function() { checkAnswer('right'); });
+            
+            // 開始遊戲函數
+            function startGame() {
+                score = 0;
+                totalQuestions = 0;
+                currentLevel = 1;
+                scoreDisplay.textContent = score;
+                totalDisplay.textContent = totalQuestions;
+                levelDisplay.textContent = currentLevel;
+                startBtn.style.display = 'none';
+                restartBtn.style.display = 'none';
+                message.textContent = '準備開始！';
+                gameActive = true;
+                
+                // 確保按鈕可點擊
+                enableBubbles();
+                
+                // 開始第一關
+                nextRound();
+            }
+            
+            // 下一關
+            function nextRound() {
+                if (!gameActive) return;
+                
+                // 檢查是否已完成5關
+                if (currentLevel > 5) {
+                    endGame();
+                    return;
+                }
+                
+                // 清除泡泡移動動畫
+                if (bubbleInterval) {
+                    clearInterval(bubbleInterval);
+                }
+                
+                // 隱藏反饋
+                feedback.style.display = 'none';
+                
+                // 確保按鈕可點擊
+                enableBubbles();
+                
+                // 隨機選擇一個蔬菜精靈
+                const randomIndex = Math.floor(Math.random() * characters.length);
+                currentCharacter = characters[randomIndex];
+                
+                // 更新角色顯示
+                character.className = 'character ' + currentCharacter.class;
+                character.style.left = '50%';
+                character.style.transform = 'translateX(-50%)';
+                character.style.display = 'block';
+                character.style.backgroundColor = 'transparent';
+                
+                // 隱藏左右按鈕
+                leftBtn.style.display = 'none';
+                rightBtn.style.display = 'none';
+                
+                // 顯示精靈徘徊動畫
+                message.textContent = `${currentCharacter.name}正在徘徊...`;
+                
+                // 精靈徘徊動畫
+                let moveCount = 0;
+                const maxMoves = 3;
+                const moveInterval = setInterval(() => {
+                    if (moveCount < maxMoves * 2) {
+                        if (moveCount % 2 === 0) {
+                            // 移到左門前
+                            character.style.left = '25%';
+                            message.textContent = `${currentCharacter.name}在左邊門前！`;
+                        } else {
+                            // 移到右門前
+                            character.style.left = '65%';
+                            message.textContent = `${currentCharacter.name}在右邊門前！`;
+                        }
+                        moveCount++;
+                    } else {
+                        clearInterval(moveInterval);
+                        
+                        // 隨機選擇躲進哪扇門
+                        correctDoor = Math.random() < 0.5 ? 'left' : 'right';
+                        
+                        // 精靈躲進門內
+                        if (correctDoor === 'left') {
+                            character.style.left = '25%';
+                        } else {
+                            character.style.left = '65%';
+                        }
+                        
+                        // 顯示問題
+                        setTimeout(() => {
+                            character.style.display = 'none';
+                            message.textContent = `${currentCharacter.name}躲進哪一扇門？ (第${currentLevel}關)`;
+                            
+                            // 顯示左右按鈕並開始移動
+                            leftBtn.style.display = 'flex';
+                            rightBtn.style.display = 'flex';
+                            
+                            // 設置泡泡初始位置（確保不重疊）
+                            setInitialBubblePositions();
+                            
+                            // 開始泡泡移動動畫
+                            startBubbleMovement();
+                        }, 1000);
+                    }
+                }, 1000);
+            }
+            
+            // 結束遊戲
+            function endGame() {
+                gameActive = false;
+                
+                // 清除泡泡移動動畫
+                if (bubbleInterval) {
+                    clearInterval(bubbleInterval);
+                }
+                
+                // 隱藏遊戲元素
+                character.style.display = 'none';
+                leftBtn.style.display = 'none';
+                rightBtn.style.display = 'none';
+                
+                // 顯示遊戲結束訊息
+                let finalMessage = '';
+                if (score >= 4) {
+                    finalMessage = '太棒了！你是左右小專家！';
+                } else if (score >= 3) {
+                    finalMessage = '做得很好！繼續加油！';
+                } else {
+                    finalMessage = '再接再厲，你會越來越棒的！';
+                }
+                
+                message.textContent = `遊戲結束！你答對了 ${score} 題！${finalMessage}`;
+                restartBtn.style.display = 'inline-block';
+            }
+            
+            // 啟用泡泡按鈕
+            function enableBubbles() {
+                leftBtn.style.pointerEvents = 'auto';
+                rightBtn.style.pointerEvents = 'auto';
+                leftBtn.style.cursor = 'pointer';
+                rightBtn.style.cursor = 'pointer';
+            }
+            
+            // 設置泡泡初始位置
+            function setInitialBubblePositions() {
+                const gameArea = document.querySelector('.game-area');
+                const gameRect = gameArea.getBoundingClientRect();
+                
+                // 設置左泡泡在左側區域
+                leftBtn.style.left = '10%';
+                leftBtn.style.top = '30%';
+                
+                // 設置右泡泡在右側區域
+                rightBtn.style.left = '70%';
+                rightBtn.style.top = '60%';
+            }
+            
+            // 泡泡移動動畫
+            function startBubbleMovement() {
+                const gameArea = document.querySelector('.game-area');
+                const gameRect = gameArea.getBoundingClientRect();
+                
+                // 泡泡移動函數
+                function moveBubbles() {
+                    const bubbles = [leftBtn, rightBtn];
+                    const directions = [leftBubbleDirection, rightBubbleDirection];
+                    
+                    for (let i = 0; i < bubbles.length; i++) {
+                        const bubble = bubbles[i];
+                        const direction = directions[i];
+                        
+                        // 獲取當前位置
+                        let currentLeft = parseFloat(bubble.style.left) || 0;
+                        let currentTop = parseFloat(bubble.style.top) || 0;
+                        
+                        // 計算新位置
+                        let newLeft = currentLeft + direction.x;
+                        let newTop = currentTop + direction.y;
+                        
+                        // 檢查邊界碰撞
+                        if (newLeft <= 0 || newLeft >= gameRect.width - 150) {
+                            direction.x = -direction.x;
+                            newLeft = currentLeft + direction.x;
+                        }
+                        
+                        if (newTop <= 0 || newTop >= gameRect.height - 150) {
+                            direction.y = -direction.y;
+                            newTop = currentTop + direction.y;
+                        }
+                        
+                        // 更新位置
+                        bubble.style.left = `${newLeft}px`;
+                        bubble.style.top = `${newTop}px`;
+                    }
+                    
+                    // 檢查泡泡是否重疊
+                    checkBubbleOverlap();
+                }
+                
+                // 設置定時移動
+                bubbleInterval = setInterval(moveBubbles, 30);
+            }
+            
+            // 檢查泡泡是否重疊
+            function checkBubbleOverlap() {
+                const leftRect = leftBtn.getBoundingClientRect();
+                const rightRect = rightBtn.getBoundingClientRect();
+                
+                // 計算泡泡中心點距離
+                const leftCenterX = leftRect.left + leftRect.width / 2;
+                const leftCenterY = leftRect.top + leftRect.height / 2;
+                const rightCenterX = rightRect.left + rightRect.width / 2;
+                const rightCenterY = rightRect.top + rightRect.height / 2;
+                
+                const distanceX = leftCenterX - rightCenterX;
+                const distanceY = leftCenterY - rightCenterY;
+                const distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
+                
+                // 如果距離小於泡泡半徑之和（表示重疊）
+                if (distance < 150) {
+                    // 讓泡泡互相推開
+                    const pushForce = 3;
+                    const pushX = (distanceX / distance) * pushForce;
+                    const pushY = (distanceY / distance) * pushForce;
+                    
+                    // 更新泡泡方向
+                    leftBubbleDirection.x += pushX;
+                    leftBubbleDirection.y += pushY;
+                    rightBubbleDirection.x -= pushX;
+                    rightBubbleDirection.y -= pushY;
+                    
+                    // 限制最大速度
+                    const maxSpeed = 5;
+                    leftBubbleDirection.x = Math.max(-maxSpeed, Math.min(maxSpeed, leftBubbleDirection.x));
+                    leftBubbleDirection.y = Math.max(-maxSpeed, Math.min(maxSpeed, leftBubbleDirection.y));
+                    rightBubbleDirection.x = Math.max(-maxSpeed, Math.min(maxSpeed, rightBubbleDirection.x));
+                    rightBubbleDirection.y = Math.max(-maxSpeed, Math.min(maxSpeed, rightBubbleDirection.y));
+                }
+            }
+            
+            // 檢查答案
+            function checkAnswer(selectedDoor) {
+                if (!gameActive) return;
+                
+                totalQuestions++;
+                totalDisplay.textContent = totalQuestions;
+                
+                // 清除泡泡移動動畫
+                if (bubbleInterval) {
+                    clearInterval(bubbleInterval);
+                }
+                
+                // 禁用左右按鈕
+                leftBtn.style.pointerEvents = 'none';
+                rightBtn.style.pointerEvents = 'none';
+                leftBtn.style.cursor = 'default';
+                rightBtn.style.cursor = 'default';
+                
+                // 顯示精靈位置
+                character.style.display = 'block';
+                
+                if (selectedDoor === correctDoor) {
+                    // 答對了
+                    score++;
+                    scoreDisplay.textContent = score;
+                    message.textContent = '答對了！好棒喔！';
+                    character.style.backgroundColor = 'rgba(144, 238, 144, 0.5)';
+                    
+                    // 顯示正確反饋
+                    feedback.textContent = '✓';
+                    feedback.style.color = '#4CAF50';
+                    feedback.style.display = 'block';
+                    
+                    // 播放正確音效
+                    playCorrectSound();
+                } else {
+                    // 答錯了
+                    message.textContent = '沒關係，我們再試一次！';
+                    character.style.backgroundColor = 'rgba(255, 182, 193, 0.5)';
+                    
+                    // 顯示錯誤反饋
+                    feedback.textContent = '✗';
+                    feedback.style.color = '#F44336';
+                    feedback.style.display = 'block';
+                    
+                    // 播放錯誤音效
+                    playWrongSound();
+                }
+                
+                // 增加關卡計數
+                currentLevel++;
+                levelDisplay.textContent = currentLevel;
+                
+                // 1.5秒後自動進入下一關或結束遊戲
+                setTimeout(() => {
+                    if (currentLevel <= 5) {
+                        nextRound();
+                    } else {
+                        endGame();
+                    }
+                }, 1500);
+            }
+            
+            // 播放正確音效
+            function playCorrectSound() {
+                // 簡單的正確音效
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = context.createOscillator();
+                const gainNode = context.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                oscillator.type = 'sine';
+                oscillator.frequency.value = 523.25; // C5
+                gainNode.gain.value = 0.3;
+                
+                oscillator.start();
+                gainNode.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.5);
+                oscillator.stop(context.currentTime + 0.5);
+            }
+            
+            // 播放錯誤音效
+            function playWrongSound() {
+                // 簡單的錯誤音效
+                const context = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = context.createOscillator();
+                const gainNode = context.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.value = 220; // A3
+                gainNode.gain.value = 0.3;
+                
+                oscillator.start();
+                gainNode.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.5);
+                oscillator.stop(context.currentTime + 0.5);
+            }
+        });
+    </script>
+</body>
+</html>
